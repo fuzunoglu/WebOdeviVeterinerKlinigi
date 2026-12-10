@@ -1,0 +1,64 @@
+@* Yeni veteriner ekleme formu *@
+@model VeterinerKlinigi.Models.Veterinarian
+@{
+    ViewData["Title"] = "Yeni Veteriner";
+}
+
+<h2>Yeni Veteriner</h2>
+<hr />
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ClinicId" class="form-label">Klinik</label>
+        <select asp-for="ClinicId" asp-items="@(new Microsoft.AspNetCore.Mvc.Rendering.SelectList(ViewBag.Clinics, "Id", "Name"))" class="form-select"></select>
+        <span asp-validation-for="ClinicId" class="text-danger"></span>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Phone" class="form-label"></label>
+            <input asp-for="Phone" class="form-control" />
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Specialties" class="form-label"></label>
+        <input asp-for="Specialties" class="form-control" placeholder="Küçük Hayvan, Cerrahi, ..." />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Biography" class="form-label"></label>
+        <textarea asp-for="Biography" class="form-control" rows="2"></textarea>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Verebildiği Hizmetler</label>
+        <div class="row">
+            @foreach (var s in (List<VeterinerKlinigi.Models.Service>)ViewBag.Services)
+            {
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="selectedServices" value="@s.Id" id="svc_@s.Id" />
+                        <label class="form-check-label" for="svc_@s.Id">@s.Name</label>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="mb-3 form-check">
+        <input asp-for="IsActive" class="form-check-input" />
+        <label asp-for="IsActive" class="form-check-label"></label>
+    </div>
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

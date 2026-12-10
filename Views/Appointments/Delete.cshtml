@@ -1,0 +1,29 @@
+@* Randevu silme onay sayfası *@
+@model VeterinerKlinigi.Models.Appointment
+@{
+    ViewData["Title"] = "Randevu Sil";
+}
+
+<h2>Randevu Sil</h2>
+<div class="alert alert-danger">
+    Bu randevuyu silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
+</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Evcil Hayvan</dt>
+    <dd class="col-sm-9">@Model.Pet?.Name (@Model.Pet?.Species)</dd>
+    <dt class="col-sm-3">Hizmet</dt>
+    <dd class="col-sm-9">@Model.Service?.Name</dd>
+    <dt class="col-sm-3">Veteriner</dt>
+    <dd class="col-sm-9">@Model.Veterinarian?.FullName</dd>
+    <dt class="col-sm-3">Tarih/Saat</dt>
+    <dd class="col-sm-9">@Model.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</dd>
+    <dt class="col-sm-3">Durum</dt>
+    <dd class="col-sm-9">@Model.Status</dd>
+</dl>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">İptal</a>
+</form>

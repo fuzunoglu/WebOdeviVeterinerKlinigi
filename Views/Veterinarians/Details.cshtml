@@ -1,0 +1,44 @@
+@* Veteriner detay sayfası *@
+@model VeterinerKlinigi.Models.Veterinarian
+@{
+    ViewData["Title"] = "Veteriner Detayı";
+}
+
+<h2>@Model.FullName</h2>
+<hr />
+<dl class="row">
+    <dt class="col-sm-3">Klinik</dt>
+    <dd class="col-sm-9">@Model.Clinic?.Name</dd>
+    <dt class="col-sm-3">E-posta</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+    <dt class="col-sm-3">Telefon</dt>
+    <dd class="col-sm-9">@Model.Phone</dd>
+    <dt class="col-sm-3">Uzmanlık</dt>
+    <dd class="col-sm-9">@Model.Specialties</dd>
+    <dt class="col-sm-3">Durum</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
+</dl>
+
+<h4>Verebildiği Hizmetler</h4>
+<ul>
+    @foreach (var vs in Model.VeterinarianServices)
+    {
+        <li>@vs.Service?.Name (@vs.Service?.DurationMinutes dk)</li>
+    }
+</ul>
+
+<h4>Müsaitlik Saatleri</h4>
+<ul>
+    @foreach (var a in Model.Availabilities)
+    {
+        <li>@a.DayOfWeek: @a.StartTime.ToString("hh\\:mm") - @a.EndTime.ToString("hh\\:mm")</li>
+    }
+</ul>
+
+@if (!string.IsNullOrEmpty(Model.Biography))
+{
+    <h4>Biyografi</h4>
+    <p>@Model.Biography</p>
+}
+
+<a asp-action="Index" class="btn btn-secondary">Geri</a>

@@ -1,0 +1,64 @@
+@* Veterinerin müsaitlik saatlerini yönetme sayfası *@
+@model VeterinerKlinigi.Models.Veterinarian
+@{
+    ViewData["Title"] = "Müsaitlik Saatleri";
+}
+
+<h2>@Model.FullName - Müsaitlik Saatleri</h2>
+<hr />
+
+<h4>Mevcut Müsaitlikler</h4>
+<table class="table table-sm">
+    <thead class="table-dark">
+        <tr>
+            <th>Gün</th>
+            <th>Başlangıç</th>
+            <th>Bitiş</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var a in Model.Availabilities.OrderBy(a => a.DayOfWeek))
+        {
+            <tr>
+                <td>@a.DayOfWeek</td>
+                <td>@a.StartTime.ToString("hh\\:mm")</td>
+                <td>@a.EndTime.ToString("hh\\:mm")</td>
+                <td>
+                    <form asp-action="DeleteAvailability" method="post" class="d-inline">
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <input type="hidden" name="veterinarianId" value="@Model.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h4>Yeni Müsaitlik Ekle</h4>
+<form asp-action="AddAvailability" method="post" class="row g-3">
+    <input type="hidden" name="veterinarianId" value="@Model.Id" />
+    <div class="col-md-4">
+        <label class="form-label">Gün</label>
+        <select name="dayOfWeek" class="form-select">
+            @foreach (var d in Enum.GetValues(typeof(DayOfWeek)))
+            {
+                <option value="@d">@d</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Başlangıç</label>
+        <input type="time" name="startTime" class="form-control" value="09:00" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Bitiş</label>
+        <input type="time" name="endTime" class="form-control" value="17:00" />
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">Ekle</button>
+    </div>
+</form>
+
+<a asp-action="Index" class="btn btn-secondary mt-3">Geri</a>

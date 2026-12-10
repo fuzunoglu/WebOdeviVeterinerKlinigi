@@ -1,0 +1,21 @@
+@* Veteriner silme onay sayfası *@
+@model VeterinerKlinigi.Models.Veterinarian
+@{
+    ViewData["Title"] = "Veteriner Sil";
+}
+
+<h2>Veteriner Sil</h2>
+<div class="alert alert-danger">Bu veterineri silmek istediğinize emin misiniz?</div>
+<dl class="row">
+    <dt class="col-sm-3">Ad Soyad</dt>
+    <dd class="col-sm-9">@Model.FullName</dd>
+    <dt class="col-sm-3">Klinik</dt>
+    <dd class="col-sm-9">@Model.Clinic?.Name</dd>
+    <dt class="col-sm-3">Uzmanlık</dt>
+    <dd class="col-sm-9">@Model.Specialties</dd>
+</dl>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+</form>

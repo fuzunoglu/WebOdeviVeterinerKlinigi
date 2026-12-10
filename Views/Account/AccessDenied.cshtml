@@ -1,0 +1,9 @@
+@* Yetkisi olmayan kullanıcıya gösterilen erişim engellendi sayfası *@
+@{
+    ViewData["Title"] = "Erişim Reddedildi";
+}
+<div class="alert alert-danger mt-4">
+    <h4>Yetkiniz yok</h4>
+    <p>Bu sayfaya erişim yetkiniz bulunmamaktadır.</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Anasayfaya dön</a>
+</div>

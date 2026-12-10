@@ -1,0 +1,167 @@
+@model VeterinerKlinigi.Models.Appointment
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+}
+
+<h2>Randevu Düzenle</h2>
+<hr />
+
+<form asp-action="Edit" method="post" id="appointmentForm">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Evcil Hayvan</label>
+            <select name="petId" class="form-select" required>
+                <option value="">Seçiniz...</option>
+                @foreach (var p in (List<VeterinerKlinigi.Models.Pet>)ViewBag.Pets)
+                {
+                    <option value="@p.Id" selected="@(p.Id == Model.PetId)">@p.Name (@p.Species)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Hizmet</label>
+            <select name="serviceId" id="serviceSelect" class="form-select" required>
+                <option value="">Seçiniz...</option>
+                @foreach (var s in (List<VeterinerKlinigi.Models.Service>)ViewBag.Services)
+                {
+                    <option value="@s.Id" data-duration="@s.DurationMinutes" data-price="@s.Price" selected="@(s.Id == Model.ServiceId)">@s.Name (@s.DurationMinutes dk - @s.Price.ToString("N2") ₺)</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Tarih</label>
+            <input type="date" id="dateInput" name="date" class="form-control" required
+                   value="@Model.AppointmentDate.ToString("yyyy-MM-dd")"
+                   min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Veteriner</label>
+            <select name="veterinarianId" id="vetSelect" class="form-select" required>
+                <option value="">Seçiniz...</option>
+                @foreach (var v in (List<VeterinerKlinigi.Models.Veterinarian>)ViewBag.Veterinarians)
+                {
+                    <option value="@v.Id" selected="@(v.Id == Model.VeterinarianId)">@v.FullName</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Uygun Saatler</label>
+        <div id="slotsContainer" class="d-flex flex-wrap gap-2">
+            <span class="text-muted">Uygun saatler yükleniyor...</span>
+        </div>
+        <input type="hidden" name="appointmentDate" id="appointmentDate"
+               value="@Model.AppointmentDate.ToString("yyyy-MM-ddTHH:mm")" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Not (isteğe bağlı)</label>
+        <textarea name="notes" class="form-control" rows="2">@Model.Notes</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary" id="submitBtn" disabled>Güncelle</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">İptal</a>
+</form>
+
+@section Scripts {
+    <script>
+        const appointmentId = @Model.Id;
+        const initialStart = '@Model.AppointmentDate.ToString("yyyy-MM-ddTHH:mm")';
+        const serviceSelect = document.getElementById('serviceSelect');
+        const dateInput = document.getElementById('dateInput');
+        const vetSelect = document.getElementById('vetSelect');
+        const slotsContainer = document.getElementById('slotsContainer');
+        const appointmentDateInput = document.getElementById('appointmentDate');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Seçilen hizmet ve tarihe göre veteriner listesini yeniler; uygun olan seçimi korur.
+        async function loadVeterinarians() {
+            const serviceId = serviceSelect.value;
+            const date = dateInput.value;
+            if (!serviceId || !date) return;
+
+            const previousVet = vetSelect.value;
+            vetSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+            slotsContainer.innerHTML = '';
+            appointmentDateInput.value = '';
+            submitBtn.disabled = true;
+
+            const res = await fetch(`/Appointments/AvailableVeterinarians?serviceId=${serviceId}&date=${date}`);
+            const vets = await res.json();
+            vetSelect.innerHTML = '<option value="">Seçiniz...</option>';
+            vets.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = v.name;
+                vetSelect.appendChild(opt);
+            });
+
+            if (vets.length === 0) {
+                vetSelect.innerHTML = '<option value="">Uygun veteriner bulunamadı</option>';
+                return;
+            }
+
+            // Önceki veteriner hâlâ uygunsa seçili kalsın ve saatleri yükle.
+            if (previousVet && vets.some(v => String(v.id) === previousVet)) {
+                vetSelect.value = previousVet;
+                await loadSlots();
+            }
+        }
+
+        // Seçilen veteriner/hizmet/tarih için boş saatleri getirir; düzenlenen randevunun saatini de gösterir.
+        async function loadSlots() {
+            const serviceId = serviceSelect.value;
+            const vetId = vetSelect.value;
+            const date = dateInput.value;
+            if (!serviceId || !vetId || !date) return;
+
+            slotsContainer.innerHTML = '<span class="text-muted">Yükleniyor...</span>';
+            appointmentDateInput.value = '';
+            submitBtn.disabled = true;
+
+            const res = await fetch(`/Appointments/AvailableSlots?veterinarianId=${vetId}&serviceId=${serviceId}&date=${date}&excludeAppointmentId=${appointmentId}`);
+            const slots = await res.json();
+            slotsContainer.innerHTML = '';
+
+            if (slots.length === 0) {
+                slotsContainer.innerHTML = '<span class="text-muted">Bu veteriner için uygun saat bulunamadı.</span>';
+                return;
+            }
+
+            slots.forEach(s => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-outline-primary btn-sm';
+                btn.textContent = s.label;
+                btn.dataset.start = s.start;
+                btn.addEventListener('click', () => selectSlot(btn));
+                slotsContainer.appendChild(btn);
+
+                // Mevcut randevu saati listede varsa otomatik seçili gelsin.
+                if (s.start === initialStart) selectSlot(btn);
+            });
+        }
+
+        // Seçilen saati gizli alana yazar ve gönderimi etkinleştirir.
+        function selectSlot(button) {
+            document.querySelectorAll('#slotsContainer button').forEach(b => b.classList.remove('active'));
+            button.classList.add('active');
+            appointmentDateInput.value = button.dataset.start;
+            submitBtn.disabled = false;
+        }
+
+        serviceSelect.addEventListener('change', loadVeterinarians);
+        dateInput.addEventListener('change', loadVeterinarians);
+        vetSelect.addEventListener('change', loadSlots);
+
+        // Sayfa açıldığında mevcut randevu saatini yükle.
+        loadSlots();
+    </script>
+}
