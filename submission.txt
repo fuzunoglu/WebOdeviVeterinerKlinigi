@@ -1,3 +1,3 @@
-ogrencinumarasi
-Ad Soyad
-https://github.com/kullaniciadi/VeterinerKlinigi
+g171210379
+Fatih Uzunoğlu
+https://github.com/fuzunoglu/WebOdeviVeterinerKlinigi

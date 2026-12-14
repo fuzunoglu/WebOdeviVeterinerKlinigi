@@ -1,9 +1,9 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-**Öğrenci Numarası:** ogrencinumarasi
-**Ad Soyad:** Ad Soyad
-**Ders Grubu:** (Ders grubunu buraya yazınız)
-**GitHub Bağlantısı:** https://github.com/kullaniciadi/VeterinerKlinigi
+**Öğrenci Numarası:** g171210379
+**Ad Soyad:** Fatih Uzunoğlu
+**Ders Grubu:** 2-A
+**GitHub Bağlantısı:** https://github.com/fuzunoglu/WebOdeviVeterinerKlinigi
 
 ---
 
@@ -18,7 +18,7 @@ Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanl
 - **Klinik ve Hizmet Yönetimi:** Klinik tanımlama, çalışma saatleri, hizmetler (muayene, aşı, kısırlaştırma, diş temizliği, tıraş ve bakım) ile süre ve ücret bilgileri.
 - **Veteriner Hekim Yönetimi:** Uzmanlık alanları, verebildiği hizmetler ve haftalık müsaitlik saatleri.
 - **Hayvan Sahibi ve Evcil Hayvan:** Üye olma, birden fazla evcil hayvan kaydı, tür/ırk/doğum tarihi/kilo/fotoğraf ve aşı kayıtları.
-- **Randevu Sistemi:** Hekim müsaitliği ve çakışma kontrolü (hizmet süresi dahil), onay mekanizması (Bekliyor → Onaylandı/Reddedildi → Tamamlandı), muayene notu.
+- **Randevu Sistemi:** Hekim müsaitliği ve çakışma kontrolü (hizmet süresi dahil), onay mekanizması (Bekliyor → Onaylandı/Reddedildi → Tamamlandı), randevu düzenleme/silme ve muayene notu.
 - **REST API:** LINQ sorguları ile filtreleme, DTO dönüşü, doğru HTTP durum kodları.
 - **MCP Sunucusu:** En az üç araç (uygun_saatler, asi_takvimi, randevu_olustur), yetkilendirme ile korunur, yalnızca ilgili kullanıcının verisini döndürür.
 - **Rol Bazlı Yetkilendirme:** Admin, Veteriner, Üye (en az üç rol).
@@ -79,7 +79,7 @@ erDiagram
 ### Adımlar
 ```bash
 # 1. Depoyu klonlayın
-git clone https://github.com/kullaniciadi/VeterinerKlinigi.git
+git clone https://github.com/fuzunoglu/WebOdeviVeterinerKlinigi.git
 cd VeterinerKlinigi
 
 # 2. Veritabanını oluşturun (migration'lar otomatik uygulanır)
@@ -89,13 +89,13 @@ dotnet ef database update
 dotnet run
 ```
 
-Uygulama varsayılan olarak `http://localhost:5080` adresinde çalışır.
+Uygulama varsayılan olarak `http://localhost:5085` adresinde çalışır.
 
 ### Örnek Kullanıcılar (Seed Verisi)
 
 | Rol | E-posta | Şifre |
 |---|---|---|
-| Admin | ogrencinumarasi@sakarya.edu.tr | sau |
+| Admin | g171210379@sakarya.edu.tr | sau |
 | Veteriner | dr.elif@patilidostlar.example | Vet123! |
 | Üye | pamuk.sahibi@example.com | Uye123! |
 
@@ -128,9 +128,14 @@ Tüm uçlar `/api` öneki ile sunulur ve kimlik doğrulama (cookie) gerektirir.
 |---|---|---|
 | GET | `/api/appointments/mine` | Kullanıcının randevuları (LINQ) |
 | POST | `/api/appointments` | Yeni randevu oluşturur (durum: Bekliyor) |
+| PUT | `/api/appointments/{id}` | Randevuyu günceller (admin veya randevunun sahibi) |
+| DELETE | `/api/appointments/{id}` | Randevuyu siler (admin veya randevunun sahibi) |
 | GET | `/api/appointments/veterinarian` | Veterinerin kendi randevuları |
-| POST | `/api/appointments/{id}/approve` | Randevuyu onaylar |
-| POST | `/api/appointments/{id}/reject` | Randevuyu reddeder |
+| POST | `/api/appointments/{id}/approve` | Randevuyu onaylar (atanan veteriner/admin) |
+| POST | `/api/appointments/{id}/reject` | Randevuyu reddeder (atanan veteriner/admin) |
+| POST | `/api/appointments/{id}/complete` | Randevuyu tamamlar (atanan veteriner/admin) |
+
+> **Yetkilendirme:** Onay, red, tamamlama ve muayene notu işlemlerinde veteriner yalnızca kendisine atanmış randevu üzerinde işlem yapabilir. Başka bir veterinerin randevusuna erişim MVC tarafında erişim reddi sayfasına, REST API tarafında `403 Forbidden` cevabına yol açar. Üyeler yalnızca kendi evcil hayvanlarının randevularını düzenleyebilir veya silebilir.
 
 ### Raporlar
 
@@ -240,13 +245,23 @@ Tüm araçlar MVC sayfaları ve REST API ile **aynı servis katmanını** kullan
 
 ## 6. Ekran Görüntüleri
 
-> Ekran görüntülerini `docs/screenshots/` klasörüne ekleyiniz:
-> - `home.png` – Anasayfa
-> - `login.png` – Giriş sayfası
-> - `pets.png` – Evcil hayvan listesi
-> - `appointment-create.png` – Randevu oluşturma
-> - `admin.png` – Admin paneli
-> - `mcp-inspector.png` – MCP Inspector'dan araç çağrısı
+### Ana Sayfa
+![Ana sayfa](docs/screenshots/home.png)
+
+### Giriş Sayfası
+![Giriş sayfası](docs/screenshots/login.png)
+
+### Evcil Hayvan Listesi
+![Evcil hayvan listesi](docs/screenshots/pets.png)
+
+### Randevu Oluşturma
+![Randevu oluşturma](docs/screenshots/appointment-create.png)
+
+### Admin Paneli
+![Admin paneli](docs/screenshots/admin.png)
+
+### MCP Inspector ile Araç Çağrısı
+![MCP Inspector](docs/screenshots/mcp-inspector.png)
 
 ---
 
@@ -275,9 +290,9 @@ VeterinerKlinigi/
 SABİS'e yalnızca bir `.txt` dosyası yüklenecektir. Dosya üç satırdan oluşmalıdır:
 
 ```
-ogrencinumarasi
-Ad Soyad
-https://github.com/kullaniciadi/VeterinerKlinigi
+g171210379
+Fatih Uzunoğlu
+https://github.com/fuzunoglu/WebOdeviVeterinerKlinigi
 ```
 
 ---
