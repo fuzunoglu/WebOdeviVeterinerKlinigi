@@ -57,56 +57,68 @@ public static class DbSeeder
 
     private static async Task SeedSampleDataAsync(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
     {
-        if (db.Clinics.Any())
-            return; // Zaten veri var.
-
-        // --- Klinik ---
-        var clinic = new Clinic
+        // --- Klinik (tekrarlanabilir) ---
+        var clinic = db.Clinics.FirstOrDefault();
+        if (clinic == null)
         {
-            Name = "Patili Dostlar Veteriner Kliniği",
-            Address = "Adapazarı / Sakarya",
-            Phone = "0264 000 00 00",
-            Email = "info@patilidostlar.example",
-            Description = "Küçük ve egzotik hayvanlar için modern bakım merkezi.",
-            OpeningTime = new TimeSpan(9, 0, 0),
-            ClosingTime = new TimeSpan(18, 0, 0)
-        };
-        db.Clinics.Add(clinic);
+            clinic = new Clinic
+            {
+                Name = "Patili Dostlar Veteriner Kliniği",
+                Address = "Adapazarı / Sakarya",
+                Phone = "0264 000 00 00",
+                Email = "info@patilidostlar.example",
+                Description = "Küçük ve egzotik hayvanlar için modern bakım merkezi.",
+                OpeningTime = new TimeSpan(9, 0, 0),
+                ClosingTime = new TimeSpan(18, 0, 0)
+            };
+            db.Clinics.Add(clinic);
+            await db.SaveChangesAsync();
+        }
+
+        // --- Hizmetler (tekrarlanabilir) ---
+        var muayene = db.Services.FirstOrDefault(s => s.Name == "Genel Muayene" && s.ClinicId == clinic.Id) ?? new Service { ClinicId = clinic.Id, Name = "Genel Muayene", DurationMinutes = 30, Price = 300, Description = "Rutin sağlık kontrolü." };
+        var asi = db.Services.FirstOrDefault(s => s.Name == "Aşı Uygulama" && s.ClinicId == clinic.Id) ?? new Service { ClinicId = clinic.Id, Name = "Aşı Uygulama", DurationMinutes = 15, Price = 250, Description = "Rutin aşıların uygulanması." };
+        var kisl = db.Services.FirstOrDefault(s => s.Name == "Kısırlaştırma" && s.ClinicId == clinic.Id) ?? new Service { ClinicId = clinic.Id, Name = "Kısırlaştırma", DurationMinutes = 120, Price = 2500, Description = "Cerrahi kısırlaştırma operasyonu." };
+        var dis = db.Services.FirstOrDefault(s => s.Name == "Diş Temizliği" && s.ClinicId == clinic.Id) ?? new Service { ClinicId = clinic.Id, Name = "Diş Temizliği", DurationMinutes = 45, Price = 800, Description = "Diş taşı temizliği." };
+        var bakim = db.Services.FirstOrDefault(s => s.Name == "Tıraş ve Bakım" && s.ClinicId == clinic.Id) ?? new Service { ClinicId = clinic.Id, Name = "Tıraş ve Bakım", DurationMinutes = 60, Price = 500, Description = "Tüy bakımı ve tıraş." };
+
+        if (muayene.Id == 0) db.Services.Add(muayene);
+        if (asi.Id == 0) db.Services.Add(asi);
+        if (kisl.Id == 0) db.Services.Add(kisl);
+        if (dis.Id == 0) db.Services.Add(dis);
+        if (bakim.Id == 0) db.Services.Add(bakim);
         await db.SaveChangesAsync();
 
-        // --- Hizmetler ---
-        // 5 hizmet: Genel Muayene, Aşı Uygulama, Kısırlaştırma, Diş Temizliği, Tıraş ve Bakım.
-        var muayene = new Service { ClinicId = clinic.Id, Name = "Genel Muayene", DurationMinutes = 30, Price = 300, Description = "Rutin sağlık kontrolü." };
-        var asi = new Service { ClinicId = clinic.Id, Name = "Aşı Uygulama", DurationMinutes = 15, Price = 250, Description = "Rutin aşıların uygulanması." };
-        var kisl = new Service { ClinicId = clinic.Id, Name = "Kısırlaştırma", DurationMinutes = 120, Price = 2500, Description = "Cerrahi kısırlaştırma operasyonu." };
-        var dis = new Service { ClinicId = clinic.Id, Name = "Diş Temizliği", DurationMinutes = 45, Price = 800, Description = "Diş taşı temizliği." };
-        var bakim = new Service { ClinicId = clinic.Id, Name = "Tıraş ve Bakım", DurationMinutes = 60, Price = 500, Description = "Tüy bakımı ve tıraş." };
-        db.Services.AddRange(muayene, asi, kisl, dis, bakim);
+        // --- Veterinerler (tekrarlanabilir) ---
+        var vet1 = db.Veterinarians.FirstOrDefault(v => v.Email == "elif@patilidostlar.example") ?? new Veterinarian { ClinicId = clinic.Id, FullName = "Dr. Elif Yılmaz", Email = "elif@patilidostlar.example", Specialties = "Küçük Hayvan, Dermatoloji", IsActive = true };
+        var vet2 = db.Veterinarians.FirstOrDefault(v => v.Email == "mert@patilidostlar.example") ?? new Veterinarian { ClinicId = clinic.Id, FullName = "Dr. Mert Demir", Email = "mert@patilidostlar.example", Specialties = "Cerrahi, Egzotik Hayvan", IsActive = true };
+        if (vet1.Id == 0) db.Veterinarians.Add(vet1);
+        if (vet2.Id == 0) db.Veterinarians.Add(vet2);
         await db.SaveChangesAsync();
 
-        // --- Veterinerler ---
-        // 2 aktif hekim: Dr. Elif Yılmaz ve Dr. Mert Demir.
-        var vet1 = new Veterinarian { ClinicId = clinic.Id, FullName = "Dr. Elif Yılmaz", Email = "elif@patilidostlar.example", Specialties = "Küçük Hayvan, Dermatoloji", IsActive = true };
-        var vet2 = new Veterinarian { ClinicId = clinic.Id, FullName = "Dr. Mert Demir", Email = "mert@patilidostlar.example", Specialties = "Cerrahi, Egzotik Hayvan", IsActive = true };
-        db.Veterinarians.AddRange(vet1, vet2);
-        await db.SaveChangesAsync();
+        // --- Hekim-hizmet eşleşmeleri (tekrarlanabilir) ---
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet1.Id && vs.ServiceId == muayene.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = muayene.Id });
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet1.Id && vs.ServiceId == asi.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = asi.Id });
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet1.Id && vs.ServiceId == dis.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = dis.Id });
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet1.Id && vs.ServiceId == bakim.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = bakim.Id });
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet2.Id && vs.ServiceId == muayene.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = muayene.Id });
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet2.Id && vs.ServiceId == kisl.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = kisl.Id });
+        if (!db.VeterinarianServices.Any(vs => vs.VeterinarianId == vet2.Id && vs.ServiceId == asi.Id))
+            db.VeterinarianServices.Add(new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = asi.Id });
 
-        // --- Hekim-hizmet eşleşmeleri ---
-        db.VeterinarianServices.AddRange(
-            new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = muayene.Id },
-            new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = asi.Id },
-            new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = dis.Id },
-            new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = bakim.Id },
-            new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = muayene.Id },
-            new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = kisl.Id },
-            new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = asi.Id }
-        );
-
-        // --- Müsaitlik saatleri (Pzt-Cuma 09:00-17:00) ---
+        // --- Müsaitlik saatleri (Pzt-Cuma 09:00-17:00) (tekrarlanabilir) ---
         foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
         {
-            db.Availabilities.Add(new Availability { VeterinarianId = vet1.Id, DayOfWeek = day, StartTime = new TimeSpan(9, 0, 0), EndTime = new TimeSpan(17, 0, 0) });
-            db.Availabilities.Add(new Availability { VeterinarianId = vet2.Id, DayOfWeek = day, StartTime = new TimeSpan(9, 0, 0), EndTime = new TimeSpan(17, 0, 0) });
+            if (!db.Availabilities.Any(a => a.VeterinarianId == vet1.Id && a.DayOfWeek == day))
+                db.Availabilities.Add(new Availability { VeterinarianId = vet1.Id, DayOfWeek = day, StartTime = new TimeSpan(9, 0, 0), EndTime = new TimeSpan(17, 0, 0) });
+            if (!db.Availabilities.Any(a => a.VeterinarianId == vet2.Id && a.DayOfWeek == day))
+                db.Availabilities.Add(new Availability { VeterinarianId = vet2.Id, DayOfWeek = day, StartTime = new TimeSpan(9, 0, 0), EndTime = new TimeSpan(17, 0, 0) });
         }
         await db.SaveChangesAsync();
 
@@ -126,20 +138,42 @@ public static class DbSeeder
             await userManager.AddToRoleAsync(owner, RoleUye);
         }
 
-        // --- Örnek evcil hayvanlar ---
-        // 2 hayvan: Pamuk (kedi, Tekir) ve Boncuk (köpek, Golden).
-        var pamuk = new Pet { OwnerId = owner.Id, Name = "Pamuk", Species = "Kedi", Breed = "Tekir", BirthDate = new DateTime(2021, 5, 10), Weight = 4.2m };
-        var boncuk = new Pet { OwnerId = owner.Id, Name = "Boncuk", Species = "Köpek", Breed = "Golden", BirthDate = new DateTime(2020, 3, 2), Weight = 28.5m };
-        db.Pets.AddRange(pamuk, boncuk);
+        // --- Örnek evcil hayvanlar (tekrarlanabilir) ---
+        // 6 farklı tür: Pamuk (Kedi), Boncuk (Köpek), Cıvıl (Kuş), Zıplayan (Tavşan), Topit (Hamster), Suzi (Balık).
+        // Proje sahibinin üye hesabı varsa örnek hayvanlar ona atanır; böylece
+        // randevu, aşı ve hayvan yönetimi ekranlarında tüm hayvanlarla işlem yapılabilir.
+        var petOwner = await userManager.FindByEmailAsync("uzunoglufatih41@gmail.com") ?? owner;
+
+        Pet AddOrGetPet(string name, string species, string breed, DateTime birthDate, decimal weight)
+        {
+            var pet = db.Pets.FirstOrDefault(p => p.Name == name && (p.OwnerId == owner.Id || p.OwnerId == petOwner.Id));
+            if (pet == null)
+            {
+                pet = new Pet { OwnerId = petOwner.Id, Name = name, Species = species, Breed = breed, BirthDate = birthDate, Weight = weight };
+                db.Pets.Add(pet);
+            }
+            else if (pet.OwnerId != petOwner.Id)
+            {
+                pet.OwnerId = petOwner.Id; // Mevcut örnek hayvanı proje sahibinin hesabına taşı.
+            }
+            return pet;
+        }
+
+        var pamuk2 = AddOrGetPet("Pamuk", "Kedi", "Tekir", new DateTime(2021, 5, 10), 4.2m);
+        var boncuk2 = AddOrGetPet("Boncuk", "Köpek", "Golden", new DateTime(2020, 3, 2), 28.5m);
+        AddOrGetPet("Cıvıl", "Kuş", "Kanarya", new DateTime(2023, 8, 1), 0.1m);
+        AddOrGetPet("Zıplayan", "Tavşan", "Holland Lop", new DateTime(2022, 11, 15), 2.0m);
+        AddOrGetPet("Topit", "Hamster", "Suriye Hamsteri", new DateTime(2024, 2, 20), 0.05m);
+        AddOrGetPet("Suzi", "Balık", "Japon Balığı", new DateTime(2024, 1, 5), 0.02m);
         await db.SaveChangesAsync();
 
-        // --- Aşı kayıtları ---
-        // 3 kayıt: Pamuk için Kuduz + FVRCP, Boncuk için Kuduz.
-        db.VaccineRecords.AddRange(
-            new VaccineRecord { PetId = pamuk.Id, VaccineName = "Kuduz", AdministeredDate = new DateTime(2026, 1, 15), NextDueDate = new DateTime(2027, 1, 15) },
-            new VaccineRecord { PetId = pamuk.Id, VaccineName = "FVRCP", AdministeredDate = new DateTime(2026, 1, 15), NextDueDate = new DateTime(2026, 12, 20) },
-            new VaccineRecord { PetId = boncuk.Id, VaccineName = "Kuduz", AdministeredDate = new DateTime(2026, 2, 1), NextDueDate = new DateTime(2027, 2, 1) }
-        );
+        // --- Aşı kayıtları (tekrarlanabilir) ---
+        if (!db.VaccineRecords.Any(v => v.PetId == pamuk2.Id))
+            db.VaccineRecords.Add(new VaccineRecord { PetId = pamuk2.Id, VaccineName = "Kuduz", AdministeredDate = new DateTime(2026, 1, 15), NextDueDate = new DateTime(2027, 1, 15) });
+        if (!db.VaccineRecords.Any(v => v.PetId == pamuk2.Id && v.VaccineName == "FVRCP"))
+            db.VaccineRecords.Add(new VaccineRecord { PetId = pamuk2.Id, VaccineName = "FVRCP", AdministeredDate = new DateTime(2026, 1, 15), NextDueDate = new DateTime(2026, 12, 20) });
+        if (!db.VaccineRecords.Any(v => v.PetId == boncuk2.Id))
+            db.VaccineRecords.Add(new VaccineRecord { PetId = boncuk2.Id, VaccineName = "Kuduz", AdministeredDate = new DateTime(2026, 2, 1), NextDueDate = new DateTime(2027, 2, 1) });
         await db.SaveChangesAsync();
 
         // --- Örnek veteriner kullanıcı hesabı ---
