@@ -33,11 +33,11 @@ public class PetsApiController : ControllerBase
         return Ok(_petService.GetByOwner(userId));
     }
 
-    // GET api/pets/{id}/vaccines -> aşı geçmişini ve yaklaşan aşıları getirir; yetkisizse 400, bulunamazsa 404 döndürür.
+    // GET api/pets/{id}/vaccines -> aşı geçmişini ve yaklaşan aşıları getirir; yetkisizse 403, bulunamazsa 404 döndürür.
     /// <summary>Bir evcil hayvanın aşı geçmişini ve yaklaşan aşılarını getirir (LINQ).</summary>
     [HttpGet("{id:int}/vaccines")]
     [ProducesResponseType(typeof(PetDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<PetDto> GetVaccines(int id)
     {
@@ -50,7 +50,7 @@ public class PetsApiController : ControllerBase
         // Yetkilendirme: bir üye yalnızca kendi hayvanını görebilir (admin ve veteriner hariç).
         if (!User.IsInRole(DbSeeder.RoleAdmin) && !User.IsInRole(DbSeeder.RoleVeteriner)
             && pet.OwnerId != userId)
-            return BadRequest(new { message = "Bu hayvana erişim yetkiniz yok." });
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bu hayvana erişim yetkiniz yok." });
 
         return Ok(_petService.GetWithVaccineHistory(id));
     }

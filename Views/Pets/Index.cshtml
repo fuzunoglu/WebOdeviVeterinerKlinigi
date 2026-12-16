@@ -32,6 +32,10 @@
                 <td>@(p.Weight.HasValue ? p.Weight.Value.ToString("N2") + " kg" : "-")</td>
                 <td>@p.Owner?.FullName</td>
                 <td class="text-end">
+                    @if (User.IsInRole(VeterinerKlinigi.Data.DbSeeder.RoleUye) || User.IsInRole(VeterinerKlinigi.Data.DbSeeder.RoleAdmin))
+                    {
+                        <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@p.Id" class="btn btn-sm btn-outline-success">Randevu Al</a>
+                    }
                     <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info">Detay</a>
                     <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-warning">Düzenle</a>
                     <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger">Sil</a>

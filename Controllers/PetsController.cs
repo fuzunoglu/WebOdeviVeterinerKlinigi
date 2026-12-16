@@ -103,9 +103,23 @@ public class PetsController : Controller
         var pet = await _db.Pets.FindAsync(id);
         if (pet == null) return NotFound();
         if (!IsPrivileged && pet.OwnerId != UserId) return Forbid();
-        _db.Pets.Remove(pet);
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Evcil hayvan silindi.";
+
+        if (await _db.Appointments.AnyAsync(a => a.PetId == id))
+        {
+            TempData["Error"] = "Bu evcil hayvana bağlı randevular olduğu için silinemez.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            _db.Pets.Remove(pet);
+            await _db.SaveChangesAsync();
+            TempData["Success"] = "Evcil hayvan silindi.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "İlişkili kayıtlar nedeniyle evcil hayvan silinemedi.";
+        }
         return RedirectToAction(nameof(Index));
     }
 }

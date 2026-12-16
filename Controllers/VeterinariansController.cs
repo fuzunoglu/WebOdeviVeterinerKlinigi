@@ -109,9 +109,23 @@ public class VeterinariansController : Controller
     {
         var v = await _db.Veterinarians.FindAsync(id);
         if (v == null) return NotFound();
-        _db.Veterinarians.Remove(v);
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Veteriner silindi.";
+
+        if (await _db.Appointments.AnyAsync(a => a.VeterinarianId == id))
+        {
+            TempData["Error"] = "Bu veterinere bağlı randevular olduğu için silinemez.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            _db.Veterinarians.Remove(v);
+            await _db.SaveChangesAsync();
+            TempData["Success"] = "Veteriner silindi.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "İlişkili kayıtlar nedeniyle veteriner silinemedi.";
+        }
         return RedirectToAction(nameof(Index));
     }
 
@@ -129,6 +143,15 @@ public class VeterinariansController : Controller
     [Authorize(Roles = DbSeeder.RoleVeteriner + "," + DbSeeder.RoleAdmin)]
     public async Task<IActionResult> AddAvailability(int veterinarianId, DayOfWeek dayOfWeek, TimeSpan startTime, TimeSpan endTime)
     {
+        if (!await _db.Veterinarians.AnyAsync(v => v.Id == veterinarianId))
+            return NotFound();
+
+        if (startTime >= endTime)
+        {
+            TempData["Error"] = "Başlangıç saati bitiş saatinden önce olmalıdır.";
+            return RedirectToAction(nameof(Availability), new { id = veterinarianId });
+        }
+
         _db.Availabilities.Add(new Availability
         {
             VeterinarianId = veterinarianId,

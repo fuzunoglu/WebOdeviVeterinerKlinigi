@@ -22,7 +22,7 @@ public class AppointmentService : IAppointmentService
     /// Kullanılacak saatler: müsaitlik aralığı içinde, hizmet süresine sığan,
     /// çakışmayan ve henüz geçmemiş saatlerdir.
     /// </summary>
-    public List<AvailableSlot> GetAvailableSlots(int veterinarianId, int serviceId, DateTime date)
+    public List<AvailableSlot> GetAvailableSlots(int veterinarianId, int serviceId, DateTime date, int? excludeAppointmentId = null)
     {
         var slots = new List<AvailableSlot>();
         var day = date.Date;
@@ -47,7 +47,8 @@ public class AppointmentService : IAppointmentService
             .Where(a => a.VeterinarianId == veterinarianId
                      && a.AppointmentDate.Date == day
                      && a.Status != AppointmentStatus.Reddedildi
-                     && a.Status != AppointmentStatus.Iptal)
+                     && a.Status != AppointmentStatus.Iptal
+                     && (excludeAppointmentId == null || a.Id != excludeAppointmentId))
             .Select(a => new { a.AppointmentDate, a.DurationMinutes })
             .ToList();
 
@@ -78,7 +79,7 @@ public class AppointmentService : IAppointmentService
     }
 
     // Veteriner aktifliği, hizmet sunumu, çalışma saati ve çakışma kontrollerini yapar.
-    public AppointmentResult CheckSlot(int veterinarianId, int serviceId, DateTime appointmentDate)
+    public AppointmentResult CheckSlot(int veterinarianId, int serviceId, DateTime appointmentDate, int? excludeAppointmentId = null)
     {
         var vet = _db.Veterinarians.FirstOrDefault(v => v.Id == veterinarianId && v.IsActive);
         if (vet == null)
@@ -111,7 +112,8 @@ public class AppointmentService : IAppointmentService
             .Where(a => a.VeterinarianId == veterinarianId
                      && a.AppointmentDate.Date == day
                      && a.Status != AppointmentStatus.Reddedildi
-                     && a.Status != AppointmentStatus.Iptal)
+                     && a.Status != AppointmentStatus.Iptal
+                     && (excludeAppointmentId == null || a.Id != excludeAppointmentId))
             .Select(a => new { a.AppointmentDate, a.DurationMinutes })
             .ToList();
 
@@ -159,6 +161,71 @@ public class AppointmentService : IAppointmentService
             Success = true,
             Message = "Randevunuz başarıyla oluşturuldu ve onay bekliyor.",
             AppointmentId = appointment.Id
+        };
+    }
+
+    // Var olan randevuyu günceller; saat, veteriner veya hizmet değişirse yeniden onaya düşürür.
+    public AppointmentResult UpdateAppointment(int appointmentId, CreateAppointmentRequest request)
+    {
+        var appointment = _db.Appointments.FirstOrDefault(a => a.Id == appointmentId);
+        if (appointment == null)
+            return new AppointmentResult { Success = false, Message = "Randevu bulunamadı." };
+
+        var pet = _db.Pets.FirstOrDefault(p => p.Id == request.PetId);
+        if (pet == null)
+            return new AppointmentResult { Success = false, Message = "Evcil hayvan bulunamadı." };
+
+        var check = CheckSlot(request.VeterinarianId, request.ServiceId, request.AppointmentDate, appointmentId);
+        if (!check.Success)
+            return check;
+
+        var service = _db.Services.First(s => s.Id == request.ServiceId);
+
+        var scheduleChanged = appointment.AppointmentDate != request.AppointmentDate
+                           || appointment.VeterinarianId != request.VeterinarianId
+                           || appointment.ServiceId != request.ServiceId;
+
+        appointment.PetId = request.PetId;
+        appointment.ServiceId = request.ServiceId;
+        appointment.VeterinarianId = request.VeterinarianId;
+        appointment.AppointmentDate = request.AppointmentDate;
+        appointment.DurationMinutes = service.DurationMinutes;
+        appointment.Price = service.Price;
+        appointment.Notes = request.Notes;
+
+        if (scheduleChanged)
+        {
+            appointment.Status = AppointmentStatus.Bekliyor;
+            appointment.RejectionReason = null;
+        }
+
+        _db.SaveChanges();
+
+        return new AppointmentResult
+        {
+            Success = true,
+            Message = scheduleChanged
+                ? "Randevu güncellendi ve yeniden onaya gönderildi."
+                : "Randevu güncellendi.",
+            AppointmentId = appointment.Id
+        };
+    }
+
+    // Var olan randevuyu siler.
+    public AppointmentResult DeleteAppointment(int appointmentId)
+    {
+        var appointment = _db.Appointments.FirstOrDefault(a => a.Id == appointmentId);
+        if (appointment == null)
+            return new AppointmentResult { Success = false, Message = "Randevu bulunamadı." };
+
+        _db.Appointments.Remove(appointment);
+        _db.SaveChanges();
+
+        return new AppointmentResult
+        {
+            Success = true,
+            Message = "Randevu silindi.",
+            AppointmentId = appointmentId
         };
     }
 

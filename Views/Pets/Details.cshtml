@@ -62,4 +62,8 @@ else
     <p class="text-muted">Randevu yok.</p>
 }
 
+@if (User.IsInRole(VeterinerKlinigi.Data.DbSeeder.RoleUye) || User.IsInRole(VeterinerKlinigi.Data.DbSeeder.RoleAdmin))
+{
+    <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-success">Randevu Al / Hizmet Yükle</a>
+}
 <a asp-action="Index" class="btn btn-secondary">Geri</a>

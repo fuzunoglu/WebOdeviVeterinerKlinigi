@@ -1,32 +1,79 @@
 @* Yeni randevu oluşturma formu *@
 @{
     ViewData["Title"] = "Randevu Al";
+    var pets = (List<VeterinerKlinigi.Models.Pet>)ViewBag.Pets;
+    var services = (List<VeterinerKlinigi.Models.Service>)ViewBag.Services;
+    int? selectedPetId = ViewBag.SelectedPetId != null ? Convert.ToInt32(ViewBag.SelectedPetId) : null;
+    int? selectedServiceId = ViewBag.SelectedServiceId != null ? Convert.ToInt32(ViewBag.SelectedServiceId) : null;
 }
 
 <h2>Randevu Al</h2>
 <hr />
 
+@if (!pets.Any())
+{
+    <div class="alert alert-info">
+        Hesabınıza kayıtlı evcil hayvan bulunmuyor. Aşağıdaki formdan yeni evcil hayvan eklediğinizde otomatik olarak seçilecektir.
+    </div>
+}
+
+<details class="mb-3" @(pets.Any() ? null : "open")>
+    <summary class="text-primary" style="cursor:pointer;">+ Yeni Evcil Hayvan Ekle</summary>
+    <form asp-action="CreatePet" method="post" class="card card-body bg-light mt-2">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label">Ad</label>
+                <input name="Name" class="form-control" required maxlength="100" placeholder="Örn: Pamuk" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Tür</label>
+                <input name="Species" class="form-control" required maxlength="50" placeholder="Kedi, Köpek, Kuş..." />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Irk (isteğe bağlı)</label>
+                <input name="Breed" class="form-control" maxlength="50" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Doğum Tarihi (isteğe bağlı)</label>
+                <input name="BirthDate" type="date" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Kilo (kg, isteğe bağlı)</label>
+                <input name="Weight" type="number" step="0.01" min="0" max="1000" class="form-control" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-success w-100">Evcil Hayvanı Kaydet</button>
+            </div>
+        </div>
+    </form>
+</details>
+
 <form asp-action="Create" method="post" id="appointmentForm">
     <div class="row">
         <div class="col-md-6 mb-3">
             <label class="form-label">Evcil Hayvan</label>
-            <select name="petId" class="form-select" required>
+            <select name="petId" id="petSelect" class="form-select" required>
                 <option value="">Seçiniz...</option>
-                @foreach (var p in (List<VeterinerKlinigi.Models.Pet>)ViewBag.Pets)
+                @foreach (var p in pets)
                 {
-                    <option value="@p.Id">@p.Name (@p.Species)</option>
+                    <option value="@p.Id" selected="@(selectedPetId == p.Id)">@p.Name (@p.Species)</option>
                 }
             </select>
+            @if (!pets.Any())
+            {
+                <small class="text-muted">Önce yukarıdaki formdan evcil hayvan ekleyin.</small>
+            }
         </div>
         <div class="col-md-6 mb-3">
             <label class="form-label">Hizmet</label>
             <select name="serviceId" id="serviceSelect" class="form-select" required>
                 <option value="">Seçiniz...</option>
-                @foreach (var s in (List<VeterinerKlinigi.Models.Service>)ViewBag.Services)
+                @foreach (var s in services)
                 {
-                    <option value="@s.Id" data-duration="@s.DurationMinutes" data-price="@s.Price">@s.Name (@s.DurationMinutes dk - @s.Price.ToString("N2") ₺)</option>
+                    <option value="@s.Id" data-duration="@s.DurationMinutes" data-price="@s.Price" selected="@(selectedServiceId == s.Id)">@s.Name (@s.DurationMinutes dk - @s.Price.ToString("N2") ₺)</option>
                 }
             </select>
+            <small class="text-muted">Seçtiğiniz evcil hayvana uygulanacak hizmeti belirleyin.</small>
         </div>
     </div>
     <div class="row">

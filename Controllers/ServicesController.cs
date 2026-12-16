@@ -80,9 +80,23 @@ public class ServicesController : Controller
     {
         var s = await _db.Services.FindAsync(id);
         if (s == null) return NotFound();
-        _db.Services.Remove(s);
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Hizmet silindi.";
+
+        if (await _db.Appointments.AnyAsync(a => a.ServiceId == id))
+        {
+            TempData["Error"] = "Bu hizmete bağlı randevular olduğu için silinemez.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            _db.Services.Remove(s);
+            await _db.SaveChangesAsync();
+            TempData["Success"] = "Hizmet silindi.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "İlişkili kayıtlar nedeniyle hizmet silinemedi.";
+        }
         return RedirectToAction(nameof(Index));
     }
 }

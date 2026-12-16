@@ -12,15 +12,23 @@ public interface IAppointmentService
 {
     // Hizmet süresine sığan, çakışmayan ve geçmemiş başlangıç saatlerini hesaplar.
     /// <summary>Seçilen veteriner için verilen tarihte uygun saatleri döndürür.</summary>
-    List<AvailableSlot> GetAvailableSlots(int veterinarianId, int serviceId, DateTime date);
+    List<AvailableSlot> GetAvailableSlots(int veterinarianId, int serviceId, DateTime date, int? excludeAppointmentId = null);
 
     // Veteriner aktifliği, hizmet sunumu, çalışma saati ve çakışma kontrollerini yapar.
     /// <summary>Tek bir randevu zamanının uygun olup olmadığını kontrol eder.</summary>
-    AppointmentResult CheckSlot(int veterinarianId, int serviceId, DateTime appointmentDate);
+    AppointmentResult CheckSlot(int veterinarianId, int serviceId, DateTime appointmentDate, int? excludeAppointmentId = null);
 
     // Uygunluk kontrolünden sonra randevuyu "Bekliyor" durumunda oluşturur.
     /// <summary>Uygunluk kontrolünden sonra randevu oluşturur (durum: Bekliyor).</summary>
     AppointmentResult CreateAppointment(int petId, CreateAppointmentRequest request);
+
+    // Var olan randevuyu günceller; saat/hekim/hizmet değişirse randevuyu yeniden onaya düşürür.
+    /// <summary>Var olan randevuyu günceller.</summary>
+    AppointmentResult UpdateAppointment(int appointmentId, CreateAppointmentRequest request);
+
+    // Randevuyu siler.
+    /// <summary>Randevuyu siler.</summary>
+    AppointmentResult DeleteAppointment(int appointmentId);
 
     // Yalnızca bekleyen randevuyu onay durumuna geçirir.
     /// <summary>Bekleyen randevuyu onaylar.</summary>

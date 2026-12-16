@@ -78,9 +78,24 @@ public class ClinicsController : Controller
     {
         var clinic = await _db.Clinics.FindAsync(id);
         if (clinic == null) return NotFound();
-        _db.Clinics.Remove(clinic);
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Klinik silindi.";
+
+        if (await _db.Services.AnyAsync(s => s.ClinicId == id)
+            || await _db.Veterinarians.AnyAsync(v => v.ClinicId == id))
+        {
+            TempData["Error"] = "Bu kliniğe bağlı hizmet veya veteriner bulunduğu için silinemez.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            _db.Clinics.Remove(clinic);
+            await _db.SaveChangesAsync();
+            TempData["Success"] = "Klinik silindi.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "İlişkili kayıtlar nedeniyle klinik silinemedi.";
+        }
         return RedirectToAction(nameof(Index));
     }
 }

@@ -82,12 +82,42 @@ public class AppointmentsController : Controller
     // ---- Randevu oluşturma (üye) ----
     // Form için erişilebilir hayvan, hizmet ve aktif veteriner seçeneklerini hazırlar (Üye/Admin).
     [Authorize(Roles = DbSeeder.RoleUye + "," + DbSeeder.RoleAdmin)]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? petId = null)
     {
         ViewBag.Pets = await GetAccessiblePetsAsync();
         ViewBag.Services = await _db.Services.OrderBy(s => s.Name).ToListAsync();
         ViewBag.Veterinarians = await _db.Veterinarians.Where(v => v.IsActive).OrderBy(v => v.FullName).ToListAsync();
+        ViewBag.SelectedPetId = petId;
         return View();
+    }
+
+    // Randevu ekranından hızlıca yeni evcil hayvan ekler; hayvan oturumdaki kullanıcıya bağlanır.
+    [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = DbSeeder.RoleUye + "," + DbSeeder.RoleAdmin)]
+    public async Task<IActionResult> CreatePet(Pet pet)
+    {
+        pet.Id = 0;
+        pet.OwnerId = UserId;
+        pet.Owner = null;
+        pet.PhotoPath = null;
+        pet.Breed = string.IsNullOrWhiteSpace(pet.Breed) ? null : pet.Breed.Trim();
+        pet.Name = pet.Name?.Trim() ?? string.Empty;
+        pet.Species = pet.Species?.Trim() ?? string.Empty;
+
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m));
+            TempData["Error"] = string.Join(" ", errors);
+            return RedirectToAction(nameof(Create));
+        }
+
+        _db.Pets.Add(pet);
+        await _db.SaveChangesAsync();
+        TempData["Success"] = $"{pet.Name} kaydedildi. Şimdi hizmet seçebilirsiniz.";
+        return RedirectToAction(nameof(Create), new { petId = pet.Id });
     }
 
     // IAppointmentService ile yeni randevu oluşturur; hata olursa formu tekrar gösterir (Üye/Admin).
@@ -110,6 +140,8 @@ public class AppointmentsController : Controller
             ViewBag.Pets = await GetAccessiblePetsAsync();
             ViewBag.Services = await _db.Services.OrderBy(s => s.Name).ToListAsync();
             ViewBag.Veterinarians = await _db.Veterinarians.Where(v => v.IsActive).OrderBy(v => v.FullName).ToListAsync();
+            ViewBag.SelectedPetId = petId;
+            ViewBag.SelectedServiceId = serviceId;
             return View();
         }
 
@@ -298,10 +330,35 @@ public class AppointmentsController : Controller
             TempData["Error"] = "Yalnızca onaylanmış/tamamlanmış randevulara not eklenebilir.";
             return RedirectToAction(nameof(Details), new { id = appointmentId });
         }
-        var note = new ExaminationNote { AppointmentId = appointmentId, Content = content, CreatedAt = DateTime.UtcNow };
-        _db.ExaminationNotes.Add(note);
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Muayene notu eklendi.";
+
+        if (string.IsNullOrWhiteSpace(content) || content.Trim().Length < 3 || content.Length > 2000)
+        {
+            TempData["Error"] = "Muayene notu 3-2000 karakter arasında olmalıdır.";
+            return RedirectToAction(nameof(Details), new { id = appointmentId });
+        }
+
+        if (await _db.ExaminationNotes.AnyAsync(n => n.AppointmentId == appointmentId))
+        {
+            TempData["Error"] = "Bu randevu için zaten bir muayene notu bulunuyor.";
+            return RedirectToAction(nameof(Details), new { id = appointmentId });
+        }
+
+        try
+        {
+            var note = new ExaminationNote
+            {
+                AppointmentId = appointmentId,
+                Content = content.Trim(),
+                CreatedAt = DateTime.UtcNow
+            };
+            _db.ExaminationNotes.Add(note);
+            await _db.SaveChangesAsync();
+            TempData["Success"] = "Muayene notu eklendi.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "Bu randevu için zaten bir muayene notu bulunuyor.";
+        }
         return RedirectToAction(nameof(Details), new { id = appointmentId });
     }
 
